@@ -4,7 +4,8 @@
 
 ## 内容
 
-- `Au.txt` `SiO2.txt` `si.txt` `Mo.txt` `TaN.txt` `Si3N4.txt` — CXRO 光学常数表
+- `Au.txt` `SiO2.txt` `si.txt` `Mo.txt` `TaN.txt` `Si3N4.txt` — CXRO 光学常数表（软 X 射线 / EUV）
+- 可见光追加在 `materials.lua` 末尾：Au 为 [Johnson & Christy 1972](https://refractiveindex.info/?shelf=main&book=Au&page=Johnson)，Si 为 [Green 2008](https://refractiveindex.info/?shelf=main&book=Si&page=Green)。两张表都来自 refractiveindex.info 的 CC0 数据库。CXRO 与可见光之间波长间隔超过 100 nm 时不插值。
 - `materials.lua` / `load_materials.lua` — S4 Lua 插值接口（ε(λ)）
 
 ## 约定
