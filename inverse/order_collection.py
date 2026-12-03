@@ -138,10 +138,7 @@ def _propagating_measurable(cond: OpticalCondition, cfg: ScatterometryConfig) ->
     return [m for m in prop if int(m) in want]
 
 
-def collectible_orders_for_condition(
-    cond: OpticalCondition,
-    cfg: ScatterometryConfig,
-) -> list[int]:
+def _orders_for_mode(cond: OpticalCondition, cfg: ScatterometryConfig) -> list[int]:
     o = cfg.optical
     inv = cfg.inverse
     mode = inv.order_collection.lower()
@@ -185,6 +182,19 @@ def collectible_orders_for_condition(
     raise ValueError(
         f"unknown inverse.order_collection={mode!r}; choose from {COLLECTION_MODES}"
     )
+
+
+def collectible_orders_for_condition(
+    cond: OpticalCondition,
+    cfg: ScatterometryConfig,
+) -> list[int]:
+    from visible_camera import order_reaches_instrument
+
+    return [
+        m
+        for m in _orders_for_mode(cond, cfg)
+        if order_reaches_instrument(cond, m, cfg.structure.pitch_nm, cfg.visible_camera)
+    ]
 
 
 def active_orders_per_condition(cfg: ScatterometryConfig) -> list[list[int]]:

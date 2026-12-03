@@ -21,6 +21,7 @@ from config import ScatterometryConfig, default_config_path, load_config
 from decoupling import classify_role
 from noise_model import DetectorNoiseConfig, observation_variance
 from order_collection import order_m_values, propagating_orders
+from visible_camera import order_reaches_instrument
 from recipe import expand_measurement_conditions, n_orders
 from s4_runner import find_s4_binary
 from sensitivity import full_stored_jacobian
@@ -39,6 +40,7 @@ class ObservableRow:
     harmonic_order: int | None
     propagating: bool
     role: str
+    on_instrument: bool = True
 
 
 def az_near(azimuth_deg: float, target: float, tol: float) -> bool:
@@ -78,6 +80,9 @@ def full_observable_layout(cfg: ScatterometryConfig) -> list[ObservableRow]:
                     harmonic_order=cond.harmonic_order,
                     propagating=int(m) in prop,
                     role=classify_role(cond.azimuth_deg, m, cfg),
+                    on_instrument=order_reaches_instrument(
+                        cond, int(m), cfg.structure.pitch_nm, cfg.visible_camera
+                    ),
                 )
             )
             flat += 1
@@ -111,7 +116,8 @@ def mask_rows(
     prop = np.array([r.propagating for r in rows], dtype=bool)
     m = np.array([r.order_m for r in rows], dtype=int)
     keep = keep_order_mask(rows, keep_orders)
-    base = prop & keep
+    on_instrument = np.array([r.on_instrument for r in rows], dtype=bool)
+    base = prop & keep & on_instrument
     if name == "prop":
         return base
     if name == "decoupling":

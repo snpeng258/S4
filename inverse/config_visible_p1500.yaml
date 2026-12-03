@@ -1,0 +1,119 @@
+# 可见光原理验证，1500 nm 金光栅 / 硅基底，入射角 60°。
+# 大靶面相机固定在总装光轴上（半角 6.4°）。0 级进光斑分析仪，+1 级只有落在靶面上才保留。
+# −1 级这版总装没有相机。
+#
+# 可接收方位角（整数度，三波长分开判断）：
+#   375 nm  +1   82°–93°
+#   405 nm  +1   84°–95°
+#   445 nm  +1   86°–96°
+#   三波长同时在靶面上  86°–93°
+# 采样网格取至少一个波长的 +1 级在靶面上的 82°–96°。
+#
+#   python3 fim_study.py --config config_visible_p1500.yaml --layout-only
+#   python3 fim_study.py --config config_visible_p1500.yaml
+#   python3 run_crlb_mc.py --config config_visible_p1500.yaml --mode probe
+#   python3 run_crlb_mc.py --config config_visible_p1500.yaml --mask d1 --mode A
+#   python3 run_crlb_mc.py --config config_visible_p1500.yaml --mask d2 --mode A
+#   python3 run_crlb_mc.py --config config_visible_p1500.yaml --mask d5 --mode A
+
+structure:
+  pitch_nm: 1500
+  cd_nm: 750
+  depth_nm: 300
+  swa_deg: 85
+  n_slices: 10
+  grating_material: Au
+  substrate_material: Si
+
+optical:
+  wl_nm: 405
+  angle_deg: 60
+  azimuth_deg: 90
+  polarization: TE
+  pol_s_amp: 1.0
+  pol_s_phase_deg: 0
+  pol_p_amp: 0.0
+  pol_p_phase_deg: 0
+  NG: 21
+  order_min: -10
+  order_max: 10
+  recipe:
+    wavelengths_nm: [375, 405, 445]
+    angles_deg: [60]
+    azimuths_deg: [82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96]
+
+paths:
+  s4_bin: null
+  lua_script: lua/grating_slice_reflection.lua
+  materials_db: ../shared
+  output_dir: ../runs/inverse/visible_p1500
+  cache_size: 128
+
+inverse:
+  method: ga_lm
+  order_collection: prop
+  use_role_weights: false
+  param_names: [cd_nm, depth_nm, swa_deg]
+  use_ga: false
+  use_lm: true
+  lm_max_nfev: 200
+  lm_ftol: 1.0e-8
+  lm_xtol: 1.0e-8
+  lm_verbose: 0
+  noise:
+    apply: true
+    zero:
+      camera: DoBEAM2000-2
+      relative_a: 0.01
+      n0_electrons: 1.0e6
+      readout_e_rms: 5.0
+      n_roi_pixels: 400
+      dark_e_per_pixel_s: 125.0
+      t_exp_s: 0.01
+    first:
+      camera: XV4040BSI-HG
+      relative_a: 0.01
+      n0_electrons: 1.0e6
+      readout_e_rms: 2.5
+      n_roi_pixels: 400
+      dark_e_per_pixel_s: 0.01
+      t_exp_s: 1.0
+
+library:
+  file: ../data/inverse/spectra_visible_p1500.npz
+  build_workers: 1
+  condition_workers: 8
+
+eval:
+  task: fim_study
+  mode: all
+  n_trials: 40
+  noise_n0_electrons: [1.0e6]
+  plot: true
+  plot_dpi: 150
+
+fim:
+  eps_frac: 0.01
+  keep_orders: [0, 1]
+  masks: [d1, d2, d5]
+  n0_electrons: [1.0e6]
+  flicker_a: [null]
+  n0_sweep_masks: []
+  corr_masks: [d1, d2, d5]
+  param_scales:
+    cd_nm: 1.0
+    depth_nm: 1.0
+    swa_deg: 1.0
+  azimuth_windows:
+    d1: [82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96]
+    d2: [82, 84, 86, 88, 90, 92, 94, 96]
+    d5: [85, 90, 95]
+  azimuth_tol_deg: 0.5
+  rcond: 1.0e-12
+
+visible_camera:
+  enabled: true
+  half_angle_deg: 6.4
+  axis_lab: [0.8790166056983123, 0.3913877630208372, 0.2722965770335034]
+  camera_orders: [1]
+  profiler_orders: [0]

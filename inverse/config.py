@@ -508,6 +508,39 @@ class EvalConfig:
     plot_dpi: int = 150
 
 
+# 总装里大靶面相机的光轴：样品法线 +Y、Z 向上，对准 φ=90°、θ≈61.5° 时
+# 375/405/445 nm 的 +1 级平均方向。见 sw实现-11.19 的 optical_constants.m。
+AS_BUILT_CAMERA_AXIS_LAB = (
+    0.8790166056983123,
+    0.3913877630208372,
+    0.2722965770335034,
+)
+
+
+@dataclass
+class VisibleCameraConfig:
+    """Fixed large-format camera plus the in-plane beam profiler."""
+
+    enabled: bool = False
+    half_angle_deg: float = 6.4
+    axis_lab: tuple[float, float, float] = AS_BUILT_CAMERA_AXIS_LAB
+    camera_orders: tuple[int, ...] = (1,)
+    profiler_orders: tuple[int, ...] = (0,)
+
+
+def _parse_visible_camera(raw: dict | None) -> VisibleCameraConfig:
+    if not raw:
+        return VisibleCameraConfig()
+    axis = raw.get("axis_lab", AS_BUILT_CAMERA_AXIS_LAB)
+    return VisibleCameraConfig(
+        enabled=bool(raw.get("enabled", False)),
+        half_angle_deg=float(raw.get("half_angle_deg", 6.4)),
+        axis_lab=tuple(float(v) for v in axis),
+        camera_orders=tuple(int(m) for m in raw.get("camera_orders", [1])),
+        profiler_orders=tuple(int(m) for m in raw.get("profiler_orders", [0])),
+    )
+
+
 @dataclass
 class ScatterometryConfig:
     structure: StructureConfig = field(default_factory=StructureConfig)
@@ -518,6 +551,7 @@ class ScatterometryConfig:
     scan: ScanConfig = field(default_factory=ScanConfig)
     eval: EvalConfig = field(default_factory=EvalConfig)
     fim: FimStudyConfig = field(default_factory=FimStudyConfig)
+    visible_camera: VisibleCameraConfig = field(default_factory=VisibleCameraConfig)
     config_path: Path | None = None
 
     def copy(self) -> "ScatterometryConfig":
@@ -605,6 +639,8 @@ def load_config(path: str | Path) -> ScatterometryConfig:
             cfg.scan.recipe = MeasurementRecipe(**r_copy)
     if "fim" in raw:
         cfg.fim = _parse_fim(raw["fim"])
+    if "visible_camera" in raw:
+        cfg.visible_camera = _parse_visible_camera(raw["visible_camera"])
     cfg.config_path = path
     return cfg
 
@@ -658,6 +694,7 @@ def save_config(cfg: ScatterometryConfig, path: str | Path) -> None:
         "scan": _scan_to_dict(cfg.scan),
         "eval": asdict(cfg.eval),
         "fim": asdict(cfg.fim),
+        "visible_camera": asdict(cfg.visible_camera),
     }
     inv = data["inverse"]
     if isinstance(inv.get("ga_mutation"), tuple):
